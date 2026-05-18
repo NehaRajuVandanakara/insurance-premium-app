@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Insurance Cost Predictor</title>
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --ink: #050505;
+            --ink-2: #0f0f0f;
+            --ink-3: #181818;
+            --surface: #0a0a0a;
+            --accent: #bf5fff;
+            --accent-glow: rgba(191, 95, 255, 0.18);
+            --success-bg: rgba(191, 95, 255, 0.08);
+            --success-border: rgba(191, 95, 255, 0.3);
+            --muted: #888888;
+            --muted-2: #444444;
+            --border: rgba(255,255,255,0.08);
+            --text: #e8e8e8;
+        }
+
+        body {
+            font-family: 'Sora', sans-serif;
+            background: var(--ink);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 30px 16px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: -200px; left: 50%;
+            transform: translateX(-50%);
+            width: 700px; height: 700px;
+            background: radial-gradient(circle, rgba(191,95,255,0.14) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        body::after {
+            content: '';
+            position: fixed;
+            bottom: -150px; right: -100px;
+            width: 500px; height: 500px;
+            background: radial-gradient(circle, rgba(191,95,255,0.07) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 660px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 28px;
+            overflow: hidden;
+            box-shadow:
+                0 0 0 1px rgba(191,95,255,0.08),
+                0 40px 80px rgba(0,0,0,0.7),
+                inset 0 1px 0 rgba(255,255,255,0.05);
+        }
+
+        /* ── SCREEN SYSTEM ── */
+        .screens {
+            display: flex;
+            width: 200%;
+            transition: transform 0.55s cubic-bezier(0.77, 0, 0.175, 1);
+        }
+
+        .screens.show-predictor { transform: translateX(-50%); }
+
+        .screen {
+            width: 50%;
+            padding: 52px 44px;
+            flex-shrink: 0;
+        }
+
+        /* ── SHARED ── */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--accent-glow);
+            border: 1px solid rgba(191,95,255,0.35);
+            border-radius: 100px;
+            padding: 5px 14px;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: #bf5fff;
+            margin-bottom: 20px;
+        }
+
+        .badge-dot {
+            width: 6px; height: 6px;
+            background: #bf5fff;
+            border-radius: 50%;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(0.8); }
+        }
+
+        h2 {
+            font-size: 30px;
+            font-weight: 700;
+            color: #ffffff;
+            letter-spacing: -0.02em;
+            line-height: 1.2;
+            margin-bottom: 10px;
+        }
+
+        h2 span { color: #bf5fff; }
+
+        .subtitle {
+            color: var(--muted);
+            font-size: 14px;
+            font-weight: 300;
+            line-height: 1.6;
+        }
+
+        .divider {
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--border), var(--border), transparent);
+            margin: 28px 0;
+        }
+
+        button {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #9b3ddb 0%, #bf5fff 100%);
+            color: #fff;
+            border: none;
+            border-radius: 14px;
+            font-family: 'Sora', sans-serif;
+            font-size: 15px;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.15s, box-shadow 0.15s;
+            box-shadow: 0 4px 24px rgba(191, 95, 255, 0.4);
+        }
+
+        button::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.12) 0%, transparent 60%);
+        }
+
+        button:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(191, 95, 255, 0.6); }
+        button:active { transform: translateY(0); }
+
+        .btn-ghost {
+            background: transparent;
+            border: 1px solid rgba(191,95,255,0.35);
+            color: #bf5fff;
+            box-shadow: none;
+            font-size: 13px;
+            padding: 9px 18px;
+            width: auto;
+        }
+
+        .btn-ghost::before { display: none; }
+        .btn-ghost:hover { background: rgba(191,95,255,0.08); box-shadow: none; transform: none; }
+
+        .meta-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 28px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border);
+        }
+
+        .meta-text { font-size: 11px; color: var(--muted-2); }
+        .meta-dot { color: #bf5fff; margin: 0 4px; }
+
+        /* ── SCREEN 1: INTRO ── */
+        #screen-intro { text-align: center; }
+
+        .intro-icon {
+            width: 72px; height: 72px;
+            background: var(--accent-glow);
+            border: 1px solid rgba(191,95,255,0.3);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 28px;
+            font-size: 32px;
+        }
+
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin: 32px 0 36px;
+        }
+
+        .feature-card {
+            background: var(--ink-2);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 18px 14px;
+            text-align: center;
+        }
+
+        .feature-card .icon { font-size: 22px; margin-bottom: 10px; }
+
+        .feature-card .label {
+            font-size: 11px;
+            font-weight: 600;
+            color: #bf5fff;
+            letter-spacing: 0.05em;
+            margin-bottom: 4px;
+        }
+
+        .feature-card .desc { font-size: 11px; color: var(--muted); line-height: 1.5; }
+
+        /* ── SCREEN 2: PREDICTOR ── */
+        .step-indicator {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 28px;
+        }
+
+        .step { width: 24px; height: 3px; border-radius: 2px; background: var(--muted-2); transition: background 0.3s; }
+        .step.active { background: #bf5fff; width: 40px; }
+
+        .screen-header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 4px;
+        }
+
+        .section-label {
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            color: var(--muted-2);
+            margin-bottom: 18px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+        }
+
+        .full-width { grid-column: span 2; }
+        .form-group { display: flex; flex-direction: column; gap: 8px; }
+
+        label {
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+
+        input, select {
+            width: 100%;
+            padding: 13px 16px;
+            background: var(--ink-2);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            font-size: 15px;
+            font-family: 'DM Mono', monospace;
+            color: #e8eeff;
+            transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        select {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23888888' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 14px center;
+            padding-right: 38px;
+            cursor: pointer;
+        }
+
+        select option { background: #0a0a0a; }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #bf5fff;
+            background: var(--ink-3);
+            box-shadow: 0 0 0 3px rgba(191,95,255,0.18);
+        }
+
+        input:hover:not(:focus), select:hover:not(:focus) { border-color: var(--muted-2); }
+        input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+        .result {
+            display: none;
+            margin-top: 20px;
+            padding: 24px;
+            background: var(--success-bg);
+            border: 1px solid var(--success-border);
+            border-radius: 16px;
+            animation: slideUp 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(12px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .result-label {
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: #bf5fff;
+            opacity: 0.8;
+            margin-bottom: 6px;
+        }
+
+        .result-amount {
+            font-family: 'DM Mono', monospace;
+            font-size: 36px;
+            font-weight: 500;
+            color: #bf5fff;
+            letter-spacing: -0.02em;
+        }
+
+        .result-note { margin-top: 8px; font-size: 12px; color: var(--muted); }
+
+        @media (max-width: 580px) {
+            .screen { padding: 36px 24px; }
+            .form-grid { grid-template-columns: 1fr; }
+            .full-width { grid-column: span 1; }
+            h2 { font-size: 24px; }
+            .feature-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="screens" id="screens">
+
+            <!-- SCREEN 1: INTRO -->
+            <div class="screen" id="screen-intro">
+                <div style="display:flex; justify-content:center;">
+                    <div class="badge"><span class="badge-dot"></span>ML-Powered</div>
+                </div>
+
+                <div class="intro-icon">🏥</div>
+
+                <h2>Health Insurance <span>Cost Predictor</span></h2>
+                <p class="subtitle">An actuarial ML model that estimates your annual health insurance premium based on personal health and demographic inputs.</p>
+
+                <div class="feature-grid">
+                    <div class="feature-card">
+                        <div class="icon">⚡</div>
+                        <div class="label">Instant</div>
+                        <div class="desc">Results in seconds</div>
+                    </div>
+                    <div class="feature-card">
+                        <div class="icon">🎯</div>
+                        <div class="label">Accurate</div>
+                        <div class="desc">Trained on real data</div>
+                    </div>
+                    <div class="feature-card">
+                        <div class="icon">🔒</div>
+                        <div class="label">Private</div>
+                        <div class="desc">No data stored</div>
+                    </div>
+                </div>
+
+                <button onclick="goToPredictor()">Get Started &rarr;</button>
+
+                <div class="meta-row">
+                    <p class="meta-text">Actuarial Model<span class="meta-dot">·</span>v2.1</p>
+                    <p class="meta-text">USA Regions</p>
+                </div>
+            </div>
+
+            <!-- SCREEN 2: PREDICTOR -->
+            <div class="screen" id="screen-predictor">
+                <div class="step-indicator">
+                    <div class="step"></div>
+                    <div class="step active"></div>
+                </div>
+
+                <div class="screen-header">
+                    <button class="btn-ghost" onclick="goToIntro()">&#8592; Back</button>
+                    <h2 style="font-size:22px; margin-bottom:0;">Your <span>Details</span></h2>
+                </div>
+
+                <div class="divider"></div>
+
+                <form id="predictionForm" onsubmit="return false;">
+                    <p class="section-label">Personal Details</p>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>Age</label>
+                            <input type="number" id="age" min="1" max="120" value="30" required>
+                        </div>
+                        <div class="form-group">
+                            <label>BMI Index</label>
+                            <input type="number" id="bmi" step="0.1" value="25.0" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Children</label>
+                            <input type="number" id="children" min="0" max="10" value="0" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Sex</label>
+                            <select id="sex">
+                                <option value="male">Male</option>
+                                <option value="female">Female</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Smoker Status</label>
+                            <select id="smoker">
+                                <option value="no">Non-Smoker</option>
+                                <option value="yes">Smoker</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Region</label>
+                            <select id="region">
+                                <option value="southwest">Southwest</option>
+                                <option value="southeast">Southeast</option>
+                                <option value="northwest">Northwest</option>
+                                <option value="northeast">Northeast</option>
+                            </select>
+                        </div>
+                        <div class="form-group full-width" style="margin-top:8px;">
+                            <button type="button" onclick="sendDataToAPI()">Calculate Estimated Premium</button>
+                        </div>
+                    </div>
+                </form>
+
+                <div id="resultBox" class="result">
+                    <p class="result-label">Estimated Annual Cost</p>
+                    <p class="result-amount" id="resultAmount"></p>
+                    <p class="result-note">This is a model-based estimate. Actual prices may vary.</p>
+                </div>
+
+                <div class="meta-row">
+                    <p class="meta-text">ML-powered estimate</p>
+                    <p class="meta-text">Actuarial Model<span class="meta-dot">·</span>v2.1</p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        function goToPredictor() {
+            document.getElementById('screens').classList.add('show-predictor');
+        }
+
+        function goToIntro() {
+            document.getElementById('screens').classList.remove('show-predictor');
+            document.getElementById('resultBox').style.display = 'none';
+        }
+
+        async function sendDataToAPI() {
+            const data = {
+                age: parseInt(document.getElementById('age').value),
+                bmi: parseFloat(document.getElementById('bmi').value),
+                children: parseInt(document.getElementById('children').value),
+                sex: document.getElementById('sex').value,
+                smoker: document.getElementById('smoker').value,
+                region: document.getElementById('region').value
+            };
+
+            const response = await fetch('/predict', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+
+            const result = await response.json();
+            const resultBox = document.getElementById('resultBox');
+
+            if (result.status === 'success') {
+                document.getElementById('resultAmount').textContent =
+                    '$' + result.estimated_cost.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                resultBox.style.display = 'block';
+            } else {
+                alert('Error generating calculation from model.');
+            }
+        }
+    </script>
+</body>
+</html>
